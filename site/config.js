@@ -18,7 +18,7 @@ window.SUPERINFRA = {
     ["ok",   "✓ Tests passed: 2/2 maintainers approved"],
     ["warn", "⚠ Sleep budget will be exceeded for ~18 months"],
     ["warn", "⚠ Disk usage forecast: +40 kg of gear"],
-    ["ok",   "✓ Health check: heartbeat 150 bpm"],
+    ["ok",   "✓ Health check: heartbeat 141 bpm"],
     ["info", "Scheduling new replica on el-mhamdi-prod…"],
   ],
   layers: [
