@@ -322,7 +322,7 @@
     const start = t0; t0 = null;
     e.preventDefault(); // no synthetic click / double-tap zoom
     const fsSupported = document.fullscreenEnabled || document.webkitFullscreenEnabled;
-    if (fsSupported && !(document.fullscreenElement || document.webkitFullscreenElement)) { goFullscreen(); if (step === 0 && !start.onDeploy) return; }
+    if (fsSupported && !(document.fullscreenElement || document.webkitFullscreenElement)) goFullscreen(); // and keep going: never swallow a tap
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { goto(dx > 0 ? step - 1 : step + 1); return; }
     if (Math.abs(dx) < 15 && Math.abs(dy) < 15) goto(start.onDeploy && step < DEPLOY ? DEPLOY : step + 1);
   }, { passive: false });
