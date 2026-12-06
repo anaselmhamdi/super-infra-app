@@ -14,16 +14,41 @@
   window.visualViewport?.addEventListener("resize", fit);
   fit();
 
+  // ---------- language ----------
+  const pickLang = () => {
+    const q = new URLSearchParams(location.search).get("lang");
+    let saved = null; try { saved = localStorage.getItem("superinfra-lang"); } catch {}
+    const guess = (navigator.language || "en").toLowerCase().startsWith("fr") ? "fr" : "en";
+    return [q, saved, guess].find((l) => l && C.text[l]) || "en";
+  };
+  let lang = pickLang();
+  const T = () => C.text[lang];
+  const U = (key, vars = {}) => T().ui[key].replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = U(el.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => { el.innerHTML = U(el.dataset.i18nHtml); });
+    document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    $("#insp-eta").textContent = T().eta;
+    $("#finale-eta").textContent = T().eta;
+    $("#welcome-title").textContent = T().welcome.title;
+    $("#welcome-body").textContent = T().welcome.body;
+    $("#releases").innerHTML = T().releases.map(([v, change, by, when, back]) =>
+      `<tr><td class="mono">${v}</td><td>${change}</td><td>${by}</td><td>${when}</td><td><span class="pill ${back ? "muted" : "ok"}">${U(back ? "rolledBack" : "live")}</span></td></tr>`).join("");
+  }
+  function setLang(l) {
+    if (!C.text[l] || l === lang) return;
+    lang = l;
+    try { localStorage.setItem("superinfra-lang", l); } catch {}
+    reset(); // also re-renders the language-dependent parts
+  }
+
   // ---------- static text ----------
   $("#org-name").textContent = C.org;
   $("#cluster-name").textContent = C.cluster;
   $("#region").textContent = C.region;
   $("#insp-ref").textContent = `registry.superinfra.dev/${C.org}/${C.image}`;
-  $("#insp-eta").textContent = C.eta;
-  $("#finale-eta").textContent = C.eta;
   $("#finale-cluster").textContent = C.cluster;
-  $("#welcome-title").textContent = C.welcome.title;
-  $("#welcome-body").textContent = C.welcome.body;
   const photo = $("#photo");
   for (const img of [photo, $("#finale-photo")]) {
     img.onerror = () => { img.onerror = null; img.src = C.photoFallback; };
@@ -90,8 +115,8 @@
     const el = document.createElement("div");
     el.className = "node";
     el.innerHTML = `
-      <div class="node-top"><span class="node-name">${name}</span><span class="node-state"><span class="dot ok"></span>Running</span></div>
-      <div class="node-stats"><span>CPU<b>${cpu}%</b></span><span>Memory<b>${mem}%</b></span><span>Restarts<b>0</b></span></div>
+      <div class="node-top"><span class="node-name">${name}</span><span class="node-state"><span class="dot ok"></span>${U("running")}</span></div>
+      <div class="node-stats"><span>${U("cpu")}<b>${cpu}%</b></span><span>${U("memory")}<b>${mem}%</b></span><span>${U("restarts")}<b>0</b></span></div>
       <canvas width="420" height="40"></canvas>`;
     return el;
   }
@@ -99,9 +124,9 @@
     const el = document.createElement("div");
     el.className = "node baby" + (animate ? " enter" : "");
     el.innerHTML = `
-      <div class="node-top"><span class="node-name">${C.newNode}</span><span class="node-state"><span class="dot pending"></span>Pending</span></div>
+      <div class="node-top"><span class="node-name">${C.newNode}</span><span class="node-state"><span class="dot pending"></span>${U("pending")}</span></div>
       <canvas width="420" height="40"></canvas>
-      <div class="eta"><small>Estimated ready</small>${C.eta}</div>`;
+      <div class="eta"><small>${U("estimatedReady")}</small>${T().eta}</div>`;
     return el;
   }
   function renderNodes(withBaby, animate) {
@@ -119,7 +144,7 @@
     } else {
       const slot = document.createElement("div");
       slot.className = "node slot";
-      slot.textContent = "Replica slot available";
+      slot.textContent = U("slot");
       nodesEl.append(slot);
     }
   }
@@ -164,13 +189,13 @@
     return { x, y, w: el.offsetWidth, h: el.offsetHeight };
   }
   function showTip(i) {
-    const t = C.tour[i - 1];
-    const r = rectInStage($(t.target)), pad = 10;
+    const t = T().tour[i - 1];
+    const r = rectInStage($(C.tourTargets[i - 1])), pad = 10;
     Object.assign(spot.style, { left: r.x - pad + "px", top: r.y - pad + "px", width: r.w + pad * 2 + "px", height: r.h + pad * 2 + "px" });
-    $("#tip-count").textContent = `Step ${i} of ${C.tour.length}`;
+    $("#tip-count").textContent = U("stepOf", { i, n: T().tour.length });
     $("#tip-title").textContent = t.title;
     $("#tip-body").textContent = t.body;
-    $("#tip-next").style.display = i === C.tour.length ? "none" : "";
+    $("#tip-next").style.display = i === T().tour.length ? "none" : "";
     tour.classList.add("open");
     welcome.classList.remove("open");
     // place below the target if there is room, otherwise above; keep inside the stage
@@ -187,11 +212,11 @@
     // 6: deploy + logs
     async 6() {
       hideTour();
-      deployBtn.disabled = true; deployBtn.textContent = "Deploying…";
+      deployBtn.disabled = true; deployBtn.textContent = U("deploying");
       term.classList.add("open");
-      status.textContent = "Running"; status.classList.remove("done");
+      status.textContent = U("termRunning"); status.classList.remove("done");
       await wait(600);
-      for (const [kind, text] of C.logs) {
+      for (const [kind, text] of T().logs) {
         if (kind === "cmd") await typeLine(kind, text);
         else addLine(kind, text);
         await wait(kind === "warn" ? 1500 : 1000);
@@ -199,8 +224,8 @@
     },
     // 7: pull image + inspector
     async 7() {
-      addLine("cmd", `$ pulling image ${C.image}`);
-      for (const [hash, label, size] of C.layers) {
+      addLine("cmd", U("pulling", { image: C.image }));
+      for (const [hash, label, size] of T().layers) {
         const row = document.createElement("div");
         row.className = "layer";
         row.innerHTML = `<span>${hash}</span><span>${label}</span><span class="bar"><i></i></span><span>${size} MB</span>`;
@@ -210,7 +235,7 @@
         row.classList.add("done");
         await wait(150);
       }
-      addLine("ok", `✓ Image ${C.image} pulled · signature verified by node-01, node-02`);
+      addLine("ok", U("pulled", { image: C.image }));
       await wait(900);
       $("#inspector").classList.add("open");
       const frame = $(".photo-frame");
@@ -221,15 +246,15 @@
     async 8() {
       $("#inspector").classList.remove("open");
       term.classList.add("compact");
-      addLine("info", `Scaling ${C.cluster}: replicas 2 → 3`);
+      addLine("info", U("scaling", { cluster: C.cluster }));
       await wait(800);
       const count = $("#count");
       count.textContent = "3";
       if (!fast) { count.classList.remove("bump"); void count.offsetWidth; count.classList.add("bump"); }
       renderNodes(true, !fast);
-      addLine("ok", `✓ Replica ${C.newNode} scheduled · status Pending · ETA ${C.eta}`);
-      status.textContent = "Done"; status.classList.add("done");
-      deployBtn.textContent = "Deployed";
+      addLine("ok", U("scheduled", { node: C.newNode, eta: T().eta }));
+      status.textContent = U("termDone"); status.classList.add("done");
+      deployBtn.textContent = U("deployed");
     },
     // 9: finale
     async 9() {
@@ -241,6 +266,7 @@
   };
 
   function resetUI() {
+    applyLang();
     stopConfetti();
     song.stop();
     tour.classList.remove("open"); welcome.classList.add("open");
@@ -251,7 +277,7 @@
     $("#finale").classList.remove("open");
     $("#count").textContent = "2";
     $("#count").classList.remove("bump");
-    deployBtn.disabled = false; deployBtn.textContent = "Deploy to prod";
+    deployBtn.disabled = false; deployBtn.textContent = U("deploy");
     renderNodes(false);
   }
 
@@ -284,6 +310,7 @@
   deployBtn.addEventListener("click", () => { if (step < DEPLOY) goto(DEPLOY); });
   $("#tip-next").addEventListener("click", () => goto(step + 1));
   $("#welcome-start").addEventListener("click", () => goto(1));
+  document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
   addEventListener("keydown", (e) => {
     if (e.key === " " || e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); goto(step + 1); }
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goto(step - 1); }
@@ -311,7 +338,7 @@
   addEventListener("touchstart", (e) => {
     if (e.touches.length > 1) { t0 = null; return; }
     const t = e.touches[0];
-    t0 = { x: t.clientX, y: t.clientY, onBrand: !!e.target.closest("#brand"), onDeploy: e.target === deployBtn };
+    t0 = { x: t.clientX, y: t.clientY, onBrand: !!e.target.closest("#brand"), onDeploy: e.target === deployBtn, lang: e.target.closest(".lang button")?.dataset.lang };
     if (t0.onBrand) pressTimer = setTimeout(() => { t0 = null; reset(); navigator.vibrate?.(60); }, 900);
   }, { passive: true });
   addEventListener("touchmove", (e) => { e.preventDefault(); }, { passive: false });
@@ -321,6 +348,7 @@
     const t = e.changedTouches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y;
     const start = t0; t0 = null;
     e.preventDefault(); // no synthetic click / double-tap zoom
+    if (start.lang) { setLang(start.lang); return; }
     const fsSupported = document.fullscreenEnabled || document.webkitFullscreenEnabled;
     if (fsSupported && !(document.fullscreenElement || document.webkitFullscreenElement)) goFullscreen(); // and keep going: never swallow a tap
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { goto(dx > 0 ? step - 1 : step + 1); return; }

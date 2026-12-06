@@ -8,7 +8,7 @@
 <title>SuperInfra Console</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232A4FD6'/><path d='M9 20l7-9 7 9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-<link rel="stylesheet" href="styles.css?v=1796572510">
+<link rel="stylesheet" href="styles.css?v=1796572662">
 </head>
 <body>
 <div id="viewport">
@@ -21,73 +21,68 @@
     </div>
     <div class="org"><span class="avatar">E</span><span id="org-name"></span></div>
     <nav>
-      <a class="active">Clusters</a>
-      <a>Deployments</a>
-      <a>Images</a>
-      <a>Metrics</a>
-      <a>Alerts</a>
-      <a>Billing</a>
-      <a>Settings</a>
+      <a class="active" data-i18n="navClusters"></a>
+      <a data-i18n="navDeployments"></a>
+      <a data-i18n="navImages"></a>
+      <a data-i18n="navMetrics"></a>
+      <a data-i18n="navAlerts"></a>
+      <a data-i18n="navBilling"></a>
+      <a data-i18n="navSettings"></a>
     </nav>
-    <div class="sidebar-foot">Free plan · 2 of 3 replicas used</div>
+    <div class="sidebar-foot" data-i18n="sidebarFoot"></div>
   </aside>
 
   <main>
     <header class="topbar">
       <div>
-        <div class="crumbs">Clusters / <b id="cluster-name"></b></div>
-        <div class="cluster-meta"><span class="dot ok"></span> Healthy <span class="sep"></span> <span id="region"></span> <span class="sep"></span> Uptime 11y 4m</div>
+        <div class="crumbs"><span data-i18n="crumbs"></span> <b id="cluster-name"></b></div>
+        <div class="cluster-meta"><span class="dot ok"></span> <span data-i18n="healthy"></span> <span class="sep"></span> <span id="region"></span> <span class="sep"></span> <span data-i18n="uptime"></span></div>
       </div>
-      <button id="deploy" class="btn-primary">Deploy to prod</button>
+      <button id="deploy" class="btn-primary"></button>
     </header>
 
     <section class="replicas">
       <div class="replicas-head">
-        <h2>Replicas</h2>
-        <div class="replica-count"><span id="count">2</span><span class="of">/ 3 desired</span></div>
+        <h2 data-i18n="replicas"></h2>
+        <div class="replica-count"><span id="count">2</span><span class="of" data-i18n="desired"></span></div>
       </div>
       <div class="nodes" id="nodes"></div>
     </section>
 
     <section class="lower">
       <div class="panel">
-        <h3>Recent deployments</h3>
+        <h3 data-i18n="recent"></h3>
         <table class="deploys">
-          <thead><tr><th>Release</th><th>Change</th><th>By</th><th>When</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr><td class="mono">v2.4.1</td><td>Renew TLS certificates</td><td>node-02</td><td>3 weeks ago</td><td><span class="pill ok">Live</span></td></tr>
-            <tr><td class="mono">v2.4.0</td><td>Migrate storage to a larger volume</td><td>node-01</td><td>8 months ago</td><td><span class="pill ok">Live</span></td></tr>
-            <tr><td class="mono">v2.3.2</td><td>Hotfix: connection pool timeouts</td><td>node-01</td><td>1 year ago</td><td><span class="pill muted">Rolled back</span></td></tr>
-            <tr><td class="mono">v2.0.0</td><td>Pair node-01 and node-02 for high availability</td><td>both</td><td>4 years ago</td><td><span class="pill ok">Live</span></td></tr>
-          </tbody>
+          <thead><tr><th data-i18n="thRelease"></th><th data-i18n="thChange"></th><th data-i18n="thBy"></th><th data-i18n="thWhen"></th><th data-i18n="thStatus"></th></tr></thead>
+          <tbody id="releases"></tbody>
         </table>
       </div>
       <div class="panel">
-        <h3>Cluster load</h3>
+        <h3 data-i18n="clusterLoad"></h3>
         <canvas id="load" width="520" height="190"></canvas>
-        <div class="legend"><span><i class="sw a"></i>CPU</span><span><i class="sw b"></i>Memory</span></div>
+        <div class="legend"><span><i class="sw a"></i><span data-i18n="cpu"></span></span><span><i class="sw b"></i><span data-i18n="memory"></span></span></div>
       </div>
     </section>
   </main>
 
   <!-- Terminal drawer -->
   <section id="terminal" class="terminal" aria-live="polite">
-    <div class="term-bar"><span>Deploy · <b id="term-title">v3.0.0</b></span><span id="term-status" class="term-status">Running</span></div>
+    <div class="term-bar"><span><span data-i18n="termDeploy"></span> · <b id="term-title">v3.0.0</b></span><span id="term-status" class="term-status"></span></div>
     <div id="term-body" class="term-body"></div>
   </section>
 
   <!-- Image inspector -->
   <section id="inspector" class="inspector">
     <div class="insp-head">
-      <div><div class="insp-title">Image inspector</div><div class="mono insp-ref" id="insp-ref"></div></div>
-      <span class="pill ok">Verified</span>
+      <div><div class="insp-title" data-i18n="inspector"></div><div class="mono insp-ref" id="insp-ref"></div></div>
+      <span class="pill ok" data-i18n="verified"></span>
     </div>
     <div class="photo-frame"><img id="photo" alt="Ultrasound of the new replica"><div class="scan"></div></div>
     <dl class="meta">
-      <div><dt>Size</dt><dd>~2 cm</dd></div>
-      <div><dt>Status</dt><dd>Growing</dd></div>
-      <div><dt>Maintainers</dt><dd>2 nodes</dd></div>
-      <div><dt>ETA</dt><dd id="insp-eta"></dd></div>
+      <div><dt data-i18n="size"></dt><dd data-i18n="sizeVal"></dd></div>
+      <div><dt data-i18n="status"></dt><dd data-i18n="growing"></dd></div>
+      <div><dt data-i18n="maintainers"></dt><dd data-i18n="maintainersVal"></dd></div>
+      <div><dt data-i18n="eta"></dt><dd id="insp-eta"></dd></div>
     </dl>
   </section>
 
@@ -97,7 +92,8 @@
       <svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2A4FD6"/><path d="M9 20l7-9 7 9" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <h2 id="welcome-title"></h2>
       <p id="welcome-body"></p>
-      <button id="welcome-start" class="btn-primary">Start the tour</button>
+      <button id="welcome-start" class="btn-primary" data-i18n="startTour"></button>
+      <div class="lang" role="group" aria-label="Language"><button data-lang="en">English</button><button data-lang="fr">Français</button></div>
     </div>
   </section>
   <div id="tour" class="tour">
@@ -106,7 +102,7 @@
       <div class="tip-count" id="tip-count"></div>
       <h4 id="tip-title"></h4>
       <p id="tip-body"></p>
-      <button id="tip-next" class="btn-primary btn-small">Next</button>
+      <button id="tip-next" class="btn-primary btn-small" data-i18n="next"></button>
     </div>
   </div>
 
@@ -114,21 +110,21 @@
   <section id="finale" class="finale">
     <div class="finale-card">
       <div>
-      <p class="finale-kicker">Scaling event · <span id="finale-cluster"></span></p>
-      <h1>We're adding<br>our first replica.</h1>
-      <p class="finale-eta">Arriving <b id="finale-eta"></b></p>
+      <p class="finale-kicker"><span data-i18n="finaleKicker"></span> · <span id="finale-cluster"></span></p>
+      <h1 data-i18n-html="finaleTitle"></h1>
+      <p class="finale-eta"><span data-i18n="arriving"></span> <b id="finale-eta"></b></p>
       </div>
       <img id="finale-photo" class="finale-photo" alt="Ultrasound">
     </div>
   </section>
-  <div id="nowplaying" class="nowplaying"><div class="np-label">Now playing on node-01's speaker</div><div id="yt"></div></div>
+  <div id="nowplaying" class="nowplaying"><div class="np-label" data-i18n="nowPlaying"></div><div id="yt"></div></div>
   <canvas id="confetti" width="1600" height="900"></canvas>
 
   <div id="stepdot" class="stepdot"></div>
 </div>
 </div>
-<div id="rotate" class="rotate"><div>Turn your phone sideways<small>Tap to start: it goes fullscreen on its own</small></div></div>
-<script src="config.js?v=1796572510"></script>
-<script src="app.js?v=1796572510"></script>
+<div id="rotate" class="rotate"><div><span data-i18n="rotate"></span><small data-i18n="rotateSub"></small></div></div>
+<script src="config.js?v=1796572662"></script>
+<script src="app.js?v=1796572662"></script>
 </body>
 </html>

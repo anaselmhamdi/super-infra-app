@@ -198,3 +198,11 @@ main { padding: 28px 40px; display: flex; flex-direction: column; gap: 26px; min
 .nowplaying.open { opacity: 1; transform: none; }
 .np-label { font-size: 12px; color: var(--muted); margin: 0 2px 8px; }
 .nowplaying iframe { display: block; border-radius: 6px; }
+
+/* Language switch under the welcome button */
+.lang { display: flex; gap: 4px; margin-top: 18px; }
+.lang button { font: 500 15px var(--sans); color: var(--muted); background: none; border: 1px solid transparent; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.lang button[aria-pressed="true"] { color: var(--ink); border-color: var(--line); background: #F3F5F9; }
+.lang button:focus-visible { outline: 3px solid #2a4fd655; }
+
+html[lang="fr"] .finale h1 { font-size: 68px; }
