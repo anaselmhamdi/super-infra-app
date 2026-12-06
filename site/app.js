@@ -1,0 +1,294 @@
+(() => {
+  const C = window.SUPERINFRA;
+  const $ = (s) => document.querySelector(s);
+  const LAST = 4;
+
+  // ---------- fit the 1600x900 stage to any screen ----------
+  const stage = $("#stage");
+  const fit = () => {
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  };
+  addEventListener("resize", fit);
+  fit();
+
+  // ---------- static text ----------
+  $("#org-name").textContent = C.org;
+  $("#cluster-name").textContent = C.cluster;
+  $("#region").textContent = C.region;
+  $("#insp-ref").textContent = `registry.superinfra.dev/${C.org}/${C.image}`;
+  $("#insp-eta").textContent = C.eta;
+  $("#finale-eta").textContent = C.eta;
+  $("#finale-cluster").textContent = C.cluster;
+  const photo = $("#photo");
+  for (const img of [photo, $("#finale-photo")]) {
+    img.onerror = () => { img.onerror = null; img.src = C.photoFallback; };
+    img.src = C.photo;
+  }
+
+  // ---------- sparklines ----------
+  const series = new Map(); // canvas -> {data, color, kind}
+  const walk = (base, n = 40) => Array.from({ length: n }, () => base + (Math.random() - 0.5) * 12);
+  function draw(cv) {
+    const { data, color, data2 } = series.get(cv);
+    const ctx = cv.getContext("2d"), w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+    const line = (d, col, lw) => {
+      ctx.beginPath();
+      d.forEach((v, i) => {
+        const x = (i / (d.length - 1)) * w, y = h - (v / 100) * h;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      });
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.stroke();
+    };
+    if (data2) line(data2, "#8FA3E8", 2);
+    line(data, color, 2);
+  }
+  function addSpark(cv, base, color, kind = "walk") {
+    const data = kind === "ecg" ? Array.from({ length: 60 }, (_, i) => [85, 10, 45, 30, 30, 30][i % 6]) : walk(base);
+    series.set(cv, { data, color, kind, base, t: 0 });
+    draw(cv);
+  }
+  function tickSparks() {
+    for (const [cv, s] of series) {
+      if (!cv.isConnected) { series.delete(cv); continue; }
+      if (s.kind === "ecg") {
+        // heartbeat: spike every ~6 samples (fast, like 150 bpm)
+        for (let k = 0; k < 2; k++) {
+          s.t++;
+          const p = s.t % 6;
+          s.data.push(p === 0 ? 85 : p === 1 ? 10 : p === 2 ? 45 : 30);
+          s.data.shift();
+        }
+      } else {
+        const last = s.data[s.data.length - 1];
+        s.data.push(Math.max(5, Math.min(95, last + (s.base - last) * 0.2 + (Math.random() - 0.5) * 10)));
+        s.data.shift();
+        if (s.data2) {
+          const l2 = s.data2[s.data2.length - 1];
+          s.data2.push(Math.max(5, Math.min(95, l2 + (s.base2 - l2) * 0.2 + (Math.random() - 0.5) * 6)));
+          s.data2.shift();
+        }
+      }
+      draw(cv);
+    }
+  }
+  setInterval(tickSparks, 700);
+
+  // cluster load chart
+  const load = $("#load");
+  addSpark(load, 38, "#2A4FD6");
+  Object.assign(series.get(load), { data2: walk(55), base2: 55 });
+
+  // ---------- nodes ----------
+  const nodesEl = $("#nodes");
+  function nodeCard(name, cpu, mem) {
+    const el = document.createElement("div");
+    el.className = "node";
+    el.innerHTML = `
+      <div class="node-top"><span class="node-name">${name}</span><span class="node-state"><span class="dot ok"></span>Running</span></div>
+      <div class="node-stats"><span>CPU<b>${cpu}%</b></span><span>Memory<b>${mem}%</b></span><span>Restarts<b>0</b></span></div>
+      <canvas width="420" height="40"></canvas>`;
+    return el;
+  }
+  function babyCard(animate) {
+    const el = document.createElement("div");
+    el.className = "node baby" + (animate ? " enter" : "");
+    el.innerHTML = `
+      <div class="node-top"><span class="node-name">${C.newNode}</span><span class="node-state"><span class="dot pending"></span>Pending</span></div>
+      <canvas width="420" height="40"></canvas>
+      <div class="eta"><small>Estimated ready</small>${C.eta}</div>`;
+    return el;
+  }
+  function renderNodes(withBaby, animate) {
+    nodesEl.innerHTML = "";
+    const stats = [[34, 61], [41, 58]];
+    C.nodes.forEach((n, i) => {
+      const card = nodeCard(n, ...stats[i % 2]);
+      nodesEl.append(card);
+      addSpark(card.querySelector("canvas"), stats[i % 2][0], "#2A4FD6");
+    });
+    if (withBaby) {
+      const b = babyCard(animate);
+      nodesEl.append(b);
+      addSpark(b.querySelector("canvas"), 0, "#E0547E", "ecg");
+    } else {
+      const slot = document.createElement("div");
+      slot.className = "node slot";
+      slot.textContent = "Replica slot available";
+      nodesEl.append(slot);
+    }
+  }
+
+  // ---------- step engine ----------
+  let step = 0, gen = 0, fast = false, busy = false;
+  const term = $("#terminal"), body = $("#term-body"), status = $("#term-status");
+  const deployBtn = $("#deploy");
+
+  class Cancelled extends Error {}
+  const wait = (ms) => {
+    const g = gen;
+    if (fast) return Promise.resolve();
+    return new Promise((res, rej) => setTimeout(() => (g === gen ? res() : rej(new Cancelled())), ms));
+  };
+  const checkGen = (g) => { if (g !== gen) throw new Cancelled(); };
+
+  function addLine(kind, text) {
+    const d = document.createElement("div");
+    d.className = `line ${kind}`;
+    d.textContent = text;
+    body.append(d);
+    while (body.children.length > 40) body.firstChild.remove();
+    return d;
+  }
+  async function typeLine(kind, text) {
+    const d = addLine(kind, "");
+    const cur = document.createElement("span");
+    cur.className = "cursor"; cur.textContent = " ";
+    for (let i = 1; i <= text.length; i++) {
+      d.textContent = text.slice(0, i); d.append(cur);
+      await wait(28);
+    }
+    cur.remove();
+  }
+
+  const steps = {
+    // 1: deploy + logs
+    async 1() {
+      deployBtn.disabled = true; deployBtn.textContent = "Deploying…";
+      term.classList.add("open");
+      status.textContent = "Running"; status.classList.remove("done");
+      await wait(600);
+      for (const [kind, text] of C.logs) {
+        if (kind === "cmd") await typeLine(kind, text);
+        else addLine(kind, text);
+        await wait(kind === "warn" ? 1500 : 1000);
+      }
+    },
+    // 2: pull image + inspector
+    async 2() {
+      addLine("cmd", `$ pulling image ${C.image}`);
+      for (const [hash, label, size] of C.layers) {
+        const row = document.createElement("div");
+        row.className = "layer";
+        row.innerHTML = `<span>${hash}</span><span>${label}</span><span class="bar"><i></i></span><span>${size} MB</span>`;
+        body.append(row);
+        const bar = row.querySelector("i");
+        for (let p = 0; p <= 100; p += 10) { bar.style.width = p + "%"; await wait(70); }
+        row.classList.add("done");
+        await wait(150);
+      }
+      addLine("ok", `✓ Image ${C.image} pulled · signature verified by node-01, node-02`);
+      await wait(900);
+      $("#inspector").classList.add("open");
+      const frame = $(".photo-frame");
+      if (fast) frame.classList.add("shown");
+      else { await wait(700); frame.classList.add("reveal"); await wait(3200); }
+    },
+    // 3: scale replicas 2 -> 3
+    async 3() {
+      $("#inspector").classList.remove("open");
+      term.classList.add("compact");
+      addLine("info", `Scaling ${C.cluster}: replicas 2 → 3`);
+      await wait(800);
+      const count = $("#count");
+      count.textContent = "3";
+      if (!fast) { count.classList.remove("bump"); void count.offsetWidth; count.classList.add("bump"); }
+      renderNodes(true, !fast);
+      addLine("ok", `✓ Replica ${C.newNode} scheduled · status Pending · ETA ${C.eta}`);
+      status.textContent = "Done"; status.classList.add("done");
+      deployBtn.textContent = "Deployed";
+    },
+    // 4: finale
+    async 4() {
+      term.classList.remove("open");
+      $("#finale").classList.add("open");
+      startConfetti(fast);
+    },
+  };
+
+  function resetUI() {
+    stopConfetti();
+    body.innerHTML = "";
+    term.classList.remove("open", "compact");
+    $("#inspector").classList.remove("open");
+    $(".photo-frame").classList.remove("reveal", "shown");
+    $("#finale").classList.remove("open");
+    $("#count").textContent = "2";
+    $("#count").classList.remove("bump");
+    deployBtn.disabled = false; deployBtn.textContent = "Deploy to prod";
+    renderNodes(false);
+  }
+
+  async function goto(target) {
+    target = Math.max(0, Math.min(LAST, target));
+    gen++; const g = gen;
+    if (target < step || busy) {
+      // rebuild instantly up to the step before target
+      resetUI();
+      fast = true;
+      for (let i = 1; i < target; i++) await steps[i]();
+      fast = false;
+      checkGen(g);
+      if (target < step) { step = target; await settle(target, g, true); return; }
+    }
+    step = target;
+    await settle(target, g, false);
+  }
+  async function settle(target, g, instant) {
+    $("#stepdot").textContent = target;
+    if (target === 0) return;
+    busy = true;
+    fast = instant;
+    try { await steps[target](); } catch (e) { if (!(e instanceof Cancelled)) throw e; }
+    finally { if (g === gen) { busy = false; fast = false; } }
+  }
+
+  deployBtn.addEventListener("click", () => { if (step === 0) goto(1); });
+  addEventListener("keydown", (e) => {
+    if (e.key === " " || e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); goto(step + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goto(step - 1); }
+    else if (e.key === "r" || e.key === "R") { gen++; step = 0; busy = false; fast = false; resetUI(); $("#stepdot").textContent = 0; }
+    else if (e.key === "h" || e.key === "H") $("#stepdot").classList.toggle("hidden");
+    else if (e.key === "f" || e.key === "F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  });
+
+  // ---------- confetti ----------
+  const cv = $("#confetti"), cx = cv.getContext("2d");
+  let parts = [], raf = 0;
+  const COLORS = ["#E0547E", "#2A4FD6", "#13895F", "#F0C36A", "#8FA3E8", "#FFB3C7"];
+  function burst(n) {
+    for (let i = 0; i < n; i++) parts.push({
+      x: 800 + (Math.random() - 0.5) * 300, y: 520,
+      vx: (Math.random() - 0.5) * 22, vy: -Math.random() * 22 - 8,
+      w: 8 + Math.random() * 8, h: 5 + Math.random() * 6,
+      r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3,
+      c: COLORS[(Math.random() * COLORS.length) | 0],
+    });
+  }
+  function frame() {
+    cx.clearRect(0, 0, 1600, 900);
+    parts = parts.filter((p) => p.y < 960);
+    for (const p of parts) {
+      p.vy += 0.45; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r);
+      cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2)));
+      cx.restore();
+    }
+    raf = parts.length ? requestAnimationFrame(frame) : 0;
+  }
+  let confettiTimers = [];
+  function startConfetti(quiet) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const fire = (n) => { burst(n); if (!raf) raf = requestAnimationFrame(frame); };
+    fire(quiet ? 80 : 260);
+    if (!quiet) confettiTimers = [setTimeout(() => fire(160), 700), setTimeout(() => fire(160), 1500)];
+  }
+  function stopConfetti() {
+    confettiTimers.forEach(clearTimeout); confettiTimers = [];
+    parts = []; cancelAnimationFrame(raf); raf = 0; cx.clearRect(0, 0, 1600, 900);
+  }
+
+  resetUI();
+  $("#stepdot").textContent = 0;
+})();

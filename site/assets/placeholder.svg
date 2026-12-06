@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="10%" r="90%">
+      <stop offset="0" stop-color="#3a3a3a"/><stop offset=".7" stop-color="#151515"/><stop offset="1" stop-color="#000"/>
+    </radialGradient>
+    <filter id="n"><feTurbulence baseFrequency=".9" numOctaves="2"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .18 0"/></filter>
+  </defs>
+  <rect width="800" height="600" fill="#000"/>
+  <path d="M400 40 L760 520 A460 460 0 0 1 40 520 Z" fill="url(#g)"/>
+  <ellipse cx="400" cy="330" rx="150" ry="110" fill="#0a0a0a" stroke="#777" stroke-width="3"/>
+  <ellipse cx="420" cy="330" rx="70" ry="48" fill="#bbb" opacity=".55"/>
+  <rect width="800" height="600" filter="url(#n)"/>
+  <text x="400" y="575" fill="#888" font-family="monospace" font-size="18" text-anchor="middle">placeholder · drop assets/ultrasound.jpg</text>
+</svg>

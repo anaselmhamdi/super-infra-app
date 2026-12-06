@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SuperInfra Console</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232A4FD6'/><path d='M9 20l7-9 7 9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="viewport">
+<div id="stage">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2A4FD6"/><path d="M9 20l7-9 7 9" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>SuperInfra</span>
+    </div>
+    <div class="org"><span class="avatar">E</span><span id="org-name"></span></div>
+    <nav>
+      <a class="active">Clusters</a>
+      <a>Deployments</a>
+      <a>Images</a>
+      <a>Metrics</a>
+      <a>Alerts</a>
+      <a>Billing</a>
+      <a>Settings</a>
+    </nav>
+    <div class="sidebar-foot">Free plan · 2 of 3 replicas used</div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div>
+        <div class="crumbs">Clusters / <b id="cluster-name"></b></div>
+        <div class="cluster-meta"><span class="dot ok"></span> Healthy <span class="sep"></span> <span id="region"></span> <span class="sep"></span> Uptime 11y 4m</div>
+      </div>
+      <button id="deploy" class="btn-primary">Deploy to prod</button>
+    </header>
+
+    <section class="replicas">
+      <div class="replicas-head">
+        <h2>Replicas</h2>
+        <div class="replica-count"><span id="count">2</span><span class="of">/ 3 desired</span></div>
+      </div>
+      <div class="nodes" id="nodes"></div>
+    </section>
+
+    <section class="lower">
+      <div class="panel">
+        <h3>Recent deployments</h3>
+        <table class="deploys">
+          <thead><tr><th>Release</th><th>Change</th><th>By</th><th>When</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">v2.4.1</td><td>Adopt sourdough starter</td><td>node-02</td><td>3 weeks ago</td><td><span class="pill ok">Live</span></td></tr>
+            <tr><td class="mono">v2.4.0</td><td>Migrate to bigger apartment</td><td>node-01</td><td>8 months ago</td><td><span class="pill ok">Live</span></td></tr>
+            <tr><td class="mono">v2.3.2</td><td>Hotfix: assemble IKEA wardrobe</td><td>node-01</td><td>1 year ago</td><td><span class="pill muted">Rolled back</span></td></tr>
+            <tr><td class="mono">v2.0.0</td><td>Merge node-01 and node-02</td><td>both</td><td>4 years ago</td><td><span class="pill ok">Live</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h3>Cluster load</h3>
+        <canvas id="load" width="520" height="190"></canvas>
+        <div class="legend"><span><i class="sw a"></i>CPU</span><span><i class="sw b"></i>Memory</span></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Terminal drawer -->
+  <section id="terminal" class="terminal" aria-live="polite">
+    <div class="term-bar"><span>Deploy · <b id="term-title">v3.0.0</b></span><span id="term-status" class="term-status">Running</span></div>
+    <div id="term-body" class="term-body"></div>
+  </section>
+
+  <!-- Image inspector -->
+  <section id="inspector" class="inspector">
+    <div class="insp-head">
+      <div><div class="insp-title">Image inspector</div><div class="mono insp-ref" id="insp-ref"></div></div>
+      <span class="pill ok">Verified</span>
+    </div>
+    <div class="photo-frame"><img id="photo" alt="Ultrasound of the new replica"><div class="scan"></div></div>
+    <dl class="meta">
+      <div><dt>Size</dt><dd>~2 cm</dd></div>
+      <div><dt>Status</dt><dd>Growing</dd></div>
+      <div><dt>Maintainers</dt><dd>2 nodes</dd></div>
+      <div><dt>ETA</dt><dd id="insp-eta"></dd></div>
+    </dl>
+  </section>
+
+  <!-- Finale -->
+  <section id="finale" class="finale">
+    <div class="finale-card">
+      <div>
+      <p class="finale-kicker">Scaling event · <span id="finale-cluster"></span></p>
+      <h1>We're adding<br>a third replica.</h1>
+      <p class="finale-eta">Arriving <b id="finale-eta"></b></p>
+      </div>
+      <img id="finale-photo" class="finale-photo" alt="Ultrasound">
+    </div>
+  </section>
+  <canvas id="confetti" width="1600" height="900"></canvas>
+
+  <div id="stepdot" class="stepdot"></div>
+</div>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
