@@ -29,7 +29,6 @@
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = U(el.dataset.i18n); });
     document.querySelectorAll("[data-i18n-html]").forEach((el) => { el.innerHTML = U(el.dataset.i18nHtml); });
     document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
-    $("#insp-eta").textContent = T().eta;
     $("#finale-eta").textContent = T().eta;
     $("#welcome-title").textContent = T().welcome.title;
     $("#welcome-body").textContent = T().welcome.body;
@@ -47,7 +46,9 @@
   $("#org-name").textContent = C.org;
   $("#cluster-name").textContent = C.cluster;
   $("#region").textContent = C.region;
-  $("#insp-ref").textContent = `registry.superinfra.dev/${C.org}/${C.image}`;
+  $("#rv-ref").textContent = `registry.superinfra.dev/${C.org}/${C.image}`;
+  $("#bpm").textContent = C.bpm;
+  $("#heart").style.animationDuration = 60 / C.bpm + "s";
   $("#finale-cluster").textContent = C.cluster;
   const photo = $("#photo");
   for (const img of [photo, $("#finale-photo")]) {
@@ -237,14 +238,19 @@
       }
       addLine("ok", U("pulled", { image: C.image }));
       await wait(900);
-      $("#inspector").classList.add("open");
+      // full-screen reveal: photo, live heartbeat, then the notes one by one
+      const notes = $("#rv-notes");
+      notes.innerHTML = T().notes.map(([kind, text]) => `<li class="${kind}">${text}</li>`).join("");
+      $("#reveal").classList.add("open");
+      ecg.start();
       const frame = $(".photo-frame");
-      if (fast) frame.classList.add("shown");
-      else { await wait(700); frame.classList.add("reveal"); await wait(3200); }
+      if (fast) { frame.classList.add("shown"); notes.querySelectorAll("li").forEach((li) => li.classList.add("in")); return; }
+      await wait(800); frame.classList.add("wiping"); await wait(3400);
+      for (const li of notes.querySelectorAll("li")) { li.classList.add("in"); await wait(1400); }
     },
     // 8: scale replicas 2 -> 3
     async 8() {
-      $("#inspector").classList.remove("open");
+      $("#reveal").classList.remove("open"); ecg.stop();
       term.classList.add("compact");
       addLine("info", U("scaling", { cluster: C.cluster }));
       await wait(800);
@@ -272,8 +278,9 @@
     tour.classList.remove("open"); welcome.classList.add("open");
     body.innerHTML = "";
     term.classList.remove("open", "compact");
-    $("#inspector").classList.remove("open");
-    $(".photo-frame").classList.remove("reveal", "shown");
+    $("#reveal").classList.remove("open"); ecg.stop();
+    $(".photo-frame").classList.remove("wiping", "shown");
+    $("#rv-notes").innerHTML = "";
     $("#finale").classList.remove("open");
     $("#count").textContent = "2";
     $("#count").classList.remove("bump");
@@ -388,6 +395,29 @@
       if (ready) player.pauseVideo();
     }
     return { play, stop };
+  })();
+
+  // ---------- big heartbeat monitor on the reveal ----------
+  const ecg = (() => {
+    const cv = $("#ecg"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const period = 60000 / C.bpm, STEP = 4; // one pixel per 4 ms of signal
+    const bump = (ph, c, w, a) => a * Math.exp(-(((ph - c) / w) ** 2) / 2);
+    const wave = (ph) => bump(ph, .12, .03, .12) + bump(ph, .22, .009, -.15) + bump(ph, .25, .011, 1) + bump(ph, .28, .01, -.3) + bump(ph, .5, .05, .28);
+    let buf = new Array(W).fill(0), raf = 0, last = 0, clock = 0;
+    function frame(t) {
+      const dt = Math.min(100, t - (last || t)); last = t;
+      for (let k = 0; k < dt / STEP; k++) { clock += STEP; buf.push(wave((clock % period) / period)); buf.shift(); }
+      g.clearRect(0, 0, W, H);
+      g.beginPath();
+      buf.forEach((v, x) => { const y = H * 0.72 - v * H * 0.6; x ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.strokeStyle = "#ff6f9a"; g.lineWidth = 3; g.lineJoin = "round";
+      g.shadowColor = "#e0547e"; g.shadowBlur = 12; g.stroke(); g.shadowBlur = 0;
+      raf = requestAnimationFrame(frame);
+    }
+    return {
+      start() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } },
+      stop() { cancelAnimationFrame(raf); raf = 0; },
+    };
   })();
 
   // ---------- confetti ----------

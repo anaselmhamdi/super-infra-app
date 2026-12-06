@@ -8,7 +8,7 @@
 <title>SuperInfra Console</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232A4FD6'/><path d='M9 20l7-9 7 9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-<link rel="stylesheet" href="styles.css?v=1796572662">
+<link rel="stylesheet" href="styles.css?v=1796577136">
 </head>
 <body>
 <div id="viewport">
@@ -71,19 +71,17 @@
     <div id="term-body" class="term-body"></div>
   </section>
 
-  <!-- Image inspector -->
-  <section id="inspector" class="inspector">
-    <div class="insp-head">
-      <div><div class="insp-title" data-i18n="inspector"></div><div class="mono insp-ref" id="insp-ref"></div></div>
-      <span class="pill ok" data-i18n="verified"></span>
+  <!-- Full-screen reveal: the image, the heartbeat, the jokes -->
+  <section id="reveal" class="reveal">
+    <div class="rv-head"><span class="rv-live"><i></i><span data-i18n="liveFeed"></span></span><span class="mono rv-ref" id="rv-ref"></span></div>
+    <div class="rv-body">
+      <div class="photo-frame"><img id="photo" alt=""><div class="cover"></div><div class="scan"></div></div>
+      <div class="rv-side">
+        <div class="rv-heart"><span class="heart" id="heart">♥</span><b id="bpm"></b><small>bpm</small></div>
+        <canvas id="ecg" width="560" height="150"></canvas>
+        <ul id="rv-notes" class="rv-notes"></ul>
+      </div>
     </div>
-    <div class="photo-frame"><img id="photo" alt="Ultrasound of the new replica"><div class="scan"></div></div>
-    <dl class="meta">
-      <div><dt data-i18n="size"></dt><dd data-i18n="sizeVal"></dd></div>
-      <div><dt data-i18n="status"></dt><dd data-i18n="growing"></dd></div>
-      <div><dt data-i18n="maintainers"></dt><dd data-i18n="maintainersVal"></dd></div>
-      <div><dt data-i18n="eta"></dt><dd id="insp-eta"></dd></div>
-    </dl>
   </section>
 
   <!-- Product tour -->
@@ -124,7 +122,7 @@
 </div>
 </div>
 <div id="rotate" class="rotate"><div><span data-i18n="rotate"></span><small data-i18n="rotateSub"></small></div></div>
-<script src="config.js?v=1796572662"></script>
-<script src="app.js?v=1796572662"></script>
+<script src="config.js?v=1796577136"></script>
+<script src="app.js?v=1796577136"></script>
 </body>
 </html>
