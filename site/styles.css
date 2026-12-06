@@ -13,7 +13,8 @@
   --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; background: #0d1222; overflow: hidden; }
+html, body { height: 100%; background: #0d1222; overflow: hidden; overscroll-behavior: none; }
+body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
 
 #viewport { position: fixed; inset: 0; }
@@ -165,4 +166,11 @@ main { padding: 28px 40px; display: flex; flex-direction: column; gap: 26px; min
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Phone: portrait hint, only before the demo starts */
+.rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #0d1222; color: #fff; place-items: center; text-align: center; font: 600 22px var(--sans); padding: 24px; }
+.rotate small { display: block; margin-top: 10px; font-weight: 400; font-size: 15px; color: #8d97b3; }
+@media (orientation: portrait) and (pointer: coarse) {
+  body.at-start .rotate { display: grid; }
 }

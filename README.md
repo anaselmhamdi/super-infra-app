@@ -11,6 +11,10 @@ A fake cloud console for a live demo. Press **Deploy to prod** and the cluster s
 | F | Toggle fullscreen |
 | H | Hide/show the tiny step number (bottom-right) |
 
+## Phone (Android Chrome, e.g. cast from a Pixel)
+- Hold the phone sideways. The first tap goes fullscreen and locks to landscape.
+- **Tap**: next step · **swipe right**: back · **swipe left**: next · **long-press the SuperInfra logo (1s)**: reset
+
 Steps: 0 console → 1 deploy logs → 2 image pull + ultrasound → 3 replicas 2→3 → 4 finale.
 Pressing Space while an animation is running skips ahead.
 

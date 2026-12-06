@@ -10,6 +10,7 @@
     stage.style.transform = `translate(-50%, -50%) scale(${s})`;
   };
   addEventListener("resize", fit);
+  window.visualViewport?.addEventListener("resize", fit);
   fit();
 
   // ---------- static text ----------
@@ -237,6 +238,7 @@
   }
   async function settle(target, g, instant) {
     $("#stepdot").textContent = target;
+    document.body.classList.toggle("at-start", target === 0);
     if (target === 0) return;
     busy = true;
     fast = instant;
@@ -248,10 +250,45 @@
   addEventListener("keydown", (e) => {
     if (e.key === " " || e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); goto(step + 1); }
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goto(step - 1); }
-    else if (e.key === "r" || e.key === "R") { gen++; step = 0; busy = false; fast = false; resetUI(); $("#stepdot").textContent = 0; }
+    else if (e.key === "r" || e.key === "R") reset();
     else if (e.key === "h" || e.key === "H") $("#stepdot").classList.toggle("hidden");
-    else if (e.key === "f" || e.key === "F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    else if (e.key === "f" || e.key === "F") document.fullscreenElement ? document.exitFullscreen() : goFullscreen();
   });
+
+  function reset() {
+    gen++; step = 0; busy = false; fast = false; resetUI();
+    $("#stepdot").textContent = 0; document.body.classList.add("at-start");
+  }
+  async function goFullscreen() {
+    const el = document.documentElement;
+    try {
+      await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: "hide" });
+      await screen.orientation?.lock?.("landscape");
+    } catch { /* not supported (e.g. iPhone): carry on in the browser */ }
+    fit();
+  }
+
+  // ---------- touch: tap = next, swipe right = back, long-press logo = reset ----------
+  let t0 = null, pressTimer = 0;
+  addEventListener("contextmenu", (e) => e.preventDefault());
+  addEventListener("touchstart", (e) => {
+    if (e.touches.length > 1) { t0 = null; return; }
+    const t = e.touches[0];
+    t0 = { x: t.clientX, y: t.clientY, onBrand: !!e.target.closest("#brand"), onDeploy: e.target === deployBtn };
+    if (t0.onBrand) pressTimer = setTimeout(() => { t0 = null; reset(); navigator.vibrate?.(60); }, 900);
+  }, { passive: true });
+  addEventListener("touchmove", (e) => { e.preventDefault(); }, { passive: false });
+  addEventListener("touchend", (e) => {
+    clearTimeout(pressTimer);
+    if (!t0) return;
+    const t = e.changedTouches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y;
+    const start = t0; t0 = null;
+    e.preventDefault(); // no synthetic click / double-tap zoom
+    const fsSupported = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+    if (fsSupported && !(document.fullscreenElement || document.webkitFullscreenElement)) { goFullscreen(); if (step === 0 && !start.onDeploy) return; }
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { goto(dx > 0 ? step - 1 : step + 1); return; }
+    if (Math.abs(dx) < 15 && Math.abs(dy) < 15) goto(step + 1);
+  }, { passive: false });
 
   // ---------- confetti ----------
   const cv = $("#confetti"), cx = cv.getContext("2d");
@@ -291,4 +328,5 @@
 
   resetUI();
   $("#stepdot").textContent = 0;
+  document.body.classList.add("at-start");
 })();

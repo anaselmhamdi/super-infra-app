@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1222">
 <title>SuperInfra Console</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232A4FD6'/><path d='M9 20l7-9 7 9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
@@ -13,7 +15,7 @@
 <div id="stage">
 
   <aside class="sidebar">
-    <div class="brand">
+    <div class="brand" id="brand">
       <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2A4FD6"/><path d="M9 20l7-9 7 9" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>SuperInfra</span>
     </div>
@@ -105,6 +107,7 @@
   <div id="stepdot" class="stepdot"></div>
 </div>
 </div>
+<div id="rotate" class="rotate"><div>Turn your phone sideways<small>Then tap once to go fullscreen</small></div></div>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>
