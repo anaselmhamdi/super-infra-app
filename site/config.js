@@ -5,9 +5,23 @@ window.SUPERINFRA = {
   region: "par1 · Paris",
   nodes: ["node-01", "node-02"],
   newNode: "baby-v1.0",
-  image: "baby:v1.0",
+  image: "node-03:v1.0", // neutral on purpose: no spoiler before the photo
   eta: "mid-May 2027",
   photo: "assets/ultrasound.jpg",
+  // Official music video embedded from YouTube (never hosted here). Loops `length` seconds from `start`.
+  song: { videoId: "kffacxfA7G4", start: 51, length: 10, volume: 90 },
+  welcome: {
+    title: "Welcome to SuperInfra",
+    body: "In this walkthrough we'll deploy a brand-new replica to production. It's our first new one in 4 years, so let's take it step by step.",
+  },
+  // Coach-mark tour shown before the deploy. target = CSS selector to highlight.
+  tour: [
+    { target: ".topbar > div", title: "Your cluster", body: "This is el-mhamdi-prod, our main production cluster. Up for 11 years, no major incidents. Mostly." },
+    { target: "#nodes .node:nth-child(1)", title: "Replicas", body: "It runs on two replicas, node-01 and node-02. They share the load: compute, storage, groceries." },
+    { target: ".lower .panel:first-child", title: "Release history", body: "Every change ships as a release. Most go well. The IKEA wardrobe was rolled back." },
+    { target: "#nodes .node.slot", title: "Capacity", body: "There's room for one more replica. We've been planning capacity for this for a while." },
+    { target: "#deploy", title: "Ship it", body: "Everything's ready. Tap Deploy to prod to roll out our first new replica." },
+  ],
   photoFallback: "assets/placeholder.svg",
   // Log lines streamed after "Deploy to prod". kind: cmd | ok | warn | info | dim
   logs: [

@@ -91,6 +91,25 @@
     </dl>
   </section>
 
+  <!-- Product tour -->
+  <section id="welcome" class="welcome open">
+    <div class="welcome-card">
+      <svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2A4FD6"/><path d="M9 20l7-9 7 9" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h2 id="welcome-title"></h2>
+      <p id="welcome-body"></p>
+      <button id="welcome-start" class="btn-primary">Start the tour</button>
+    </div>
+  </section>
+  <div id="tour" class="tour">
+    <div id="spot" class="spot"></div>
+    <div id="tip" class="tip">
+      <div class="tip-count" id="tip-count"></div>
+      <h4 id="tip-title"></h4>
+      <p id="tip-body"></p>
+      <button id="tip-next" class="btn-primary btn-small">Next</button>
+    </div>
+  </div>
+
   <!-- Finale -->
   <section id="finale" class="finale">
     <div class="finale-card">
@@ -102,6 +121,7 @@
       <img id="finale-photo" class="finale-photo" alt="Ultrasound">
     </div>
   </section>
+  <div id="nowplaying" class="nowplaying"><div class="np-label">Now playing on node-01's speaker</div><div id="yt"></div></div>
   <canvas id="confetti" width="1600" height="900"></canvas>
 
   <div id="stepdot" class="stepdot"></div>

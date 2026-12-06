@@ -1,7 +1,8 @@
 (() => {
   const C = window.SUPERINFRA;
   const $ = (s) => document.querySelector(s);
-  const LAST = 4;
+  const LAST = 9;
+  const DEPLOY = 6; // steps 1-5 are the product tour
 
   // ---------- fit the 1600x900 stage to any screen ----------
   const stage = $("#stage");
@@ -21,6 +22,8 @@
   $("#insp-eta").textContent = C.eta;
   $("#finale-eta").textContent = C.eta;
   $("#finale-cluster").textContent = C.cluster;
+  $("#welcome-title").textContent = C.welcome.title;
+  $("#welcome-body").textContent = C.welcome.body;
   const photo = $("#photo");
   for (const img of [photo, $("#finale-photo")]) {
     img.onerror = () => { img.onerror = null; img.src = C.photoFallback; };
@@ -153,9 +156,37 @@
     cur.remove();
   }
 
+  // ---------- product tour (coach marks) ----------
+  const tour = $("#tour"), spot = $("#spot"), tip = $("#tip"), welcome = $("#welcome");
+  function rectInStage(el) {
+    let x = 0, y = 0, n = el;
+    while (n && n !== stage) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+  }
+  function showTip(i) {
+    const t = C.tour[i - 1];
+    const r = rectInStage($(t.target)), pad = 10;
+    Object.assign(spot.style, { left: r.x - pad + "px", top: r.y - pad + "px", width: r.w + pad * 2 + "px", height: r.h + pad * 2 + "px" });
+    $("#tip-count").textContent = `Step ${i} of ${C.tour.length}`;
+    $("#tip-title").textContent = t.title;
+    $("#tip-body").textContent = t.body;
+    $("#tip-next").style.display = i === C.tour.length ? "none" : "";
+    tour.classList.add("open");
+    welcome.classList.remove("open");
+    // place below the target if there is room, otherwise above; keep inside the stage
+    const W = 420, below = r.y + r.h + pad + 18;
+    const top = below + 230 < 900 ? below : r.y - pad - 18 - tip.offsetHeight;
+    const left = Math.max(250, Math.min(1600 - W - 24, r.x + r.w / 2 - W / 2));
+    Object.assign(tip.style, { left: left + "px", top: top + "px" });
+    tip.classList.remove("pop"); void tip.offsetWidth; tip.classList.add("pop");
+  }
+  function hideTour() { tour.classList.remove("open"); welcome.classList.remove("open"); }
+
   const steps = {
-    // 1: deploy + logs
-    async 1() {
+    1() { showTip(1); }, 2() { showTip(2); }, 3() { showTip(3); }, 4() { showTip(4); }, 5() { showTip(5); },
+    // 6: deploy + logs
+    async 6() {
+      hideTour();
       deployBtn.disabled = true; deployBtn.textContent = "Deploying…";
       term.classList.add("open");
       status.textContent = "Running"; status.classList.remove("done");
@@ -166,8 +197,8 @@
         await wait(kind === "warn" ? 1500 : 1000);
       }
     },
-    // 2: pull image + inspector
-    async 2() {
+    // 7: pull image + inspector
+    async 7() {
       addLine("cmd", `$ pulling image ${C.image}`);
       for (const [hash, label, size] of C.layers) {
         const row = document.createElement("div");
@@ -186,8 +217,8 @@
       if (fast) frame.classList.add("shown");
       else { await wait(700); frame.classList.add("reveal"); await wait(3200); }
     },
-    // 3: scale replicas 2 -> 3
-    async 3() {
+    // 8: scale replicas 2 -> 3
+    async 8() {
       $("#inspector").classList.remove("open");
       term.classList.add("compact");
       addLine("info", `Scaling ${C.cluster}: replicas 2 → 3`);
@@ -200,16 +231,19 @@
       status.textContent = "Done"; status.classList.add("done");
       deployBtn.textContent = "Deployed";
     },
-    // 4: finale
-    async 4() {
+    // 9: finale
+    async 9() {
       term.classList.remove("open");
       $("#finale").classList.add("open");
       startConfetti(fast);
+      if (!fast) song.play();
     },
   };
 
   function resetUI() {
     stopConfetti();
+    song.stop();
+    tour.classList.remove("open"); welcome.classList.add("open");
     body.innerHTML = "";
     term.classList.remove("open", "compact");
     $("#inspector").classList.remove("open");
@@ -232,6 +266,7 @@
       fast = false;
       checkGen(g);
       if (target < step) { step = target; await settle(target, g, true); return; }
+      if (target < DEPLOY) { step = target; await settle(target, g, true); return; } // tour steps: no replay needed
     }
     step = target;
     await settle(target, g, false);
@@ -246,7 +281,9 @@
     finally { if (g === gen) { busy = false; fast = false; } }
   }
 
-  deployBtn.addEventListener("click", () => { if (step === 0) goto(1); });
+  deployBtn.addEventListener("click", () => { if (step < DEPLOY) goto(DEPLOY); });
+  $("#tip-next").addEventListener("click", () => goto(step + 1));
+  $("#welcome-start").addEventListener("click", () => goto(1));
   addEventListener("keydown", (e) => {
     if (e.key === " " || e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); goto(step + 1); }
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goto(step - 1); }
@@ -287,8 +324,43 @@
     const fsSupported = document.fullscreenEnabled || document.webkitFullscreenEnabled;
     if (fsSupported && !(document.fullscreenElement || document.webkitFullscreenElement)) { goFullscreen(); if (step === 0 && !start.onDeploy) return; }
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { goto(dx > 0 ? step - 1 : step + 1); return; }
-    if (Math.abs(dx) < 15 && Math.abs(dy) < 15) goto(step + 1);
+    if (Math.abs(dx) < 15 && Math.abs(dy) < 15) goto(start.onDeploy && step < DEPLOY ? DEPLOY : step + 1);
   }, { passive: false });
+
+  // ---------- song: official YouTube embed, loops a ~10s clip of the chorus ----------
+  const song = (() => {
+    let player = null, ready = false, loopTimer = 0, wantPlay = false;
+    const S = C.song;
+    if (S && S.videoId && navigator.onLine !== false) {
+      window.onYouTubeIframeAPIReady = () => {
+        player = new YT.Player("yt", {
+          width: 256, height: 144, videoId: S.videoId,
+          playerVars: { start: S.start, controls: 0, disablekb: 1, modestbranding: 1, rel: 0, playsinline: 1, fs: 0, iv_load_policy: 3 },
+          events: { onReady: () => { ready = true; player.setVolume(S.volume ?? 80); if (wantPlay) play(); } },
+        });
+      };
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      tag.onerror = () => {}; // offline: the reveal still works, just without music
+      document.head.append(tag);
+    }
+    function play() {
+      wantPlay = true;
+      $("#nowplaying").classList.add("open");
+      if (!ready) return;
+      player.seekTo(S.start, true); player.playVideo();
+      clearInterval(loopTimer);
+      loopTimer = setInterval(() => {
+        if (player.getCurrentTime() >= S.start + S.length) player.seekTo(S.start, true);
+      }, 200);
+    }
+    function stop() {
+      wantPlay = false; clearInterval(loopTimer);
+      $("#nowplaying").classList.remove("open");
+      if (ready) player.pauseVideo();
+    }
+    return { play, stop };
+  })();
 
   // ---------- confetti ----------
   const cv = $("#confetti"), cx = cv.getContext("2d");
