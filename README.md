@@ -1,6 +1,6 @@
 # SuperInfra
 
-A fake cloud console for a live demo. Press **Deploy to prod** and the cluster scales to a third replica.
+A fake cloud console for a live demo. Press **Deploy to prod** and the cluster adds our first replica.
 
 ## Presenter keys
 | Key | Action |

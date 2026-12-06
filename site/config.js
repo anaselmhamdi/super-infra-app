@@ -12,7 +12,7 @@ window.SUPERINFRA = {
   song: { videoId: "kffacxfA7G4", start: 51, length: 10, volume: 90 },
   welcome: {
     title: "Welcome to SuperInfra",
-    body: "In this walkthrough we'll deploy a brand-new replica to production. It's our first new one in 4 years, so let's take it step by step.",
+    body: "In this walkthrough we'll deploy a brand-new replica to production. It's our very first one, so let's take it step by step.",
   },
   // Coach-mark tour shown before the deploy. target = CSS selector to highlight.
   tour: [
