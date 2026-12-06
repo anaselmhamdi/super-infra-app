@@ -16,9 +16,9 @@ window.SUPERINFRA = {
   },
   // Coach-mark tour shown before the deploy. target = CSS selector to highlight.
   tour: [
-    { target: ".topbar > div", title: "Your cluster", body: "This is el-mhamdi-prod, our main production cluster. Up for 11 years, no major incidents. Mostly." },
-    { target: "#nodes .node:nth-child(1)", title: "Replicas", body: "It runs on two replicas, node-01 and node-02. They share the load: compute, storage, groceries." },
-    { target: ".lower .panel:first-child", title: "Release history", body: "Every change ships as a release. Most go well. The IKEA wardrobe was rolled back." },
+    { target: ".topbar > div", title: "Your cluster", body: "This is el-mhamdi-prod, our main production cluster. It's been up for 11 years with no major incidents." },
+    { target: "#nodes .node:nth-child(1)", title: "Replicas", body: "It runs on two replicas, node-01 and node-02. They run as a high-availability pair: if one goes down, the other picks up." },
+    { target: ".lower .panel:first-child", title: "Release history", body: "Every change ships as a release, and any of them can be rolled back from here." },
     { target: "#nodes .node.slot", title: "Capacity", body: "There's room for one more replica. We've been planning capacity for this for a while." },
     { target: "#deploy", title: "Ship it", body: "Everything's ready. Tap Deploy to prod to roll out our first new replica." },
   ],
