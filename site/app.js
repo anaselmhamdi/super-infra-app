@@ -290,6 +290,8 @@
 
   async function goto(target) {
     target = Math.max(0, Math.min(LAST, target));
+    // already on the finale: more taps = more confetti, the song keeps playing
+    if (target === LAST && step === LAST) { startConfetti(false); return; }
     gen++; const g = gen;
     if (target < step || busy) {
       // rebuild instantly up to the step before target
